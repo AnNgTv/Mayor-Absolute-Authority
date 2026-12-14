@@ -23,7 +23,7 @@ public sealed class ModEntry : Mod
         helper.Events.Input.ButtonPressed += OnButtonPressed;
         if (Config.EnableMayorConsoleCommands)
             Helper.ConsoleCommands.Add("mayor", "Bảng điều hành thị trưởng. Dùng /mayor để xem cú pháp.", OnMayorCommand);
-        Monitor.Log("Mayor: Absolute Authority 1.0.0 đã khởi động.", LogLevel.Info);
+        Monitor.Log("Mayor: Absolute Authority 1.0.1 đã khởi động.", LogLevel.Info);
     }
 
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
