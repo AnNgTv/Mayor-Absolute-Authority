@@ -2,15 +2,17 @@
 
 Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riêng cho AnNgTv.
 
-## Bản bảo trì 1.0.1
+## Bản bảo trì 1.0.2
 - Sửa xuống dòng trong bảng điều hành để nội dung dễ đọc.
 - Đồng bộ dấu chức vụ khi thay NPC giữ chức hoặc chuyển NPC sang chức vụ khác.
 - Cấu hình mặc định bật tự phù phép, đúng với mô tả trong game và README.
+- Đăng ký lệnh chat gốc của Stardew Valley: dùng trực tiếp `/mayor` trong khung chat, không cần mod Chat Commands.
+- Phản hồi của lệnh chat hiển thị ngay trong khung chat; lệnh SMAPI Console `mayor` vẫn được giữ.
 - Sửa quy trình GitHub Actions: build trên main/PR, chỉ phát hành khi push tag phiên bản mới.
 - Không thay đổi cấu trúc dữ liệu save của bản 1.0.0.
 
 ## Tính năng hiện có
-- Bảng điều hành mở bằng phím M (có thể đổi trong config) hoặc lệnh /mayor.
+- Bảng điều hành mở bằng phím M (có thể đổi trong config) hoặc gõ `/mayor` trong khung chat.
 - `/mayor help` liệt kê đầy đủ lệnh quản trị.
 - Chức danh và hồ sơ bổ nhiệm: `/mayor title`, `/mayor appoint`, `/mayor dismiss`.
 - Ngân sách thị trấn lưu riêng theo từng bản save.
@@ -33,7 +35,7 @@ Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riên
 - Chức vụ bổ nhiệm hiện chỉ là hồ sơ, chưa thay đổi lịch hoặc AI NPC.
 - Cấp phù phép 255 chưa được triển khai; mod dùng phù phép hợp lệ có sẵn trong game.
 - Chưa tích hợp tab riêng vào CJB Cheats Menu.
-- Chưa xác nhận tương thích runtime trên Android; CI build thành công không thay thế kiểm thử trực tiếp trên thiết bị.
+- Lệnh chat gốc dùng API ChatCommands của Stardew Valley 1.6; vẫn cần kiểm thử trực tiếp trên Android sau khi cài bản mới.
 
 ## Mục tiêu tương thích
 - Stardew Valley 1.6.15.2
@@ -42,4 +44,4 @@ Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riên
 - Build qua GitHub Actions.
 
 ## Cài đặt và kiểm thử
-Giải nén ZIP vào thư mục Mods. Sao lưu save và thử trên bản sao trước khi dùng save chính. Sau khi cài, kiểm tra SMAPI có nạp mod không, mở `/mayor`, thử các lệnh trên một save phụ và gửi log nếu có lỗi.
+Giải nén ZIP vào thư mục Mods. Sao lưu save và thử trên bản sao trước khi dùng save chính. Sau khi cài, kiểm tra SMAPI có nạp mod không, mở khung chat và gõ `/mayor`, thử `/mayor help` và các lệnh trên một save phụ và gửi log nếu có lỗi.
