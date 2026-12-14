@@ -93,6 +93,11 @@ public sealed class ModEntry : Mod
             HandleTaxCommand(args.Skip(1).ToArray());
             return;
         }
+        if (args[0].Equals("fund", StringComparison.OrdinalIgnoreCase))
+        {
+            HandleFundCommand(args.Skip(1).ToArray());
+            return;
+        }
         if (args[0].Equals("decree", StringComparison.OrdinalIgnoreCase))
         {
             HandleDecreeCommand(args.Skip(1).ToArray());
@@ -132,6 +137,70 @@ public sealed class ModEntry : Mod
         }
         State.LastTaxDay = today;
         State.LastTaxBalance = Game1.player.Money;
+    }
+
+
+    private void HandleFundCommand(string[] args)
+    {
+        if (args.Length < 2 ||
+            !int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int amount) ||
+            amount <= 0)
+        {
+            Monitor.Log("Cú pháp: /mayor fund donate <số vàng> | /mayor fund grant <số vàng> [lý do]", LogLevel.Warn);
+            return;
+        }
+
+        if (args[0].Equals("donate", StringComparison.OrdinalIgnoreCase))
+        {
+            int paid = Math.Min(amount, Math.Max(0, Game1.player.Money));
+            if (paid <= 0)
+            {
+                Monitor.Log("Bạn không có vàng để đóng góp.", LogLevel.Warn);
+                return;
+            }
+            if (State.BudgetBalance > long.MaxValue - paid)
+            {
+                Monitor.Log("Ngân sách đã đạt giới hạn lưu trữ.", LogLevel.Error);
+                return;
+            }
+            Game1.player.Money -= paid;
+            State.BudgetBalance += paid;
+            AddBudgetHistory($"{Game1.Date}: +{paid:N0}g | Đóng góp từ {Game1.player.Name}");
+            Monitor.Log($"Đã đóng góp {paid:N0}g vào ngân sách thị trấn.", LogLevel.Info);
+            return;
+        }
+
+        if (args[0].Equals("grant", StringComparison.OrdinalIgnoreCase))
+        {
+            if (State.BudgetBalance < amount)
+            {
+                Monitor.Log($"Quỹ không đủ. Hiện có {State.BudgetBalance:N0}g.", LogLevel.Warn);
+                return;
+            }
+            int room = int.MaxValue - Math.Max(0, Game1.player.Money);
+            int paid = Math.Min(amount, room);
+            if (paid <= 0)
+            {
+                Monitor.Log("Ví người chơi đã đạt giới hạn vàng.", LogLevel.Warn);
+                return;
+            }
+            State.BudgetBalance -= paid;
+            Game1.player.Money += paid;
+            string reason = args.Length > 2 ? string.Join(" ", args.Skip(2)) : "Trợ cấp thị trấn";
+            AddBudgetHistory($"{Game1.Date}: -{paid:N0}g | Trợ cấp cho {Game1.player.Name}: {reason}");
+            Game1.addHUDMessage(new HUDMessage($"Trợ cấp thị trấn: +{paid:N0}g", HUDMessage.newQuest_type));
+            Monitor.Log($"Đã cấp {paid:N0}g từ ngân sách thị trấn.", LogLevel.Info);
+            return;
+        }
+
+        Monitor.Log("Cú pháp: /mayor fund donate <số vàng> | /mayor fund grant <số vàng> [lý do]", LogLevel.Warn);
+    }
+
+    private void AddBudgetHistory(string entry)
+    {
+        State.BudgetHistory.Add(entry);
+        if (State.BudgetHistory.Count > 30)
+            State.BudgetHistory.RemoveAt(0);
     }
 
     private void HandleTaxCommand(string[] args)
