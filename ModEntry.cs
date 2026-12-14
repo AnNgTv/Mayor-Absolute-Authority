@@ -83,9 +83,11 @@ public sealed class ModEntry : Mod
         {
             string role = args[1].Trim().ToLowerInvariant();
             string person = string.Join(" ", args.Skip(2)).Trim();
-            if (role.Length == 0 || role.Length > 24 || person.Length == 0)
+            if (role.Length == 0 || role.Length > 24 ||
+                role.Any(ch => !char.IsLetterOrDigit(ch) && ch != '-' && ch != '_') ||
+                person.Length == 0)
             {
-                Monitor.Log("Cú pháp: /mayor appoint <chức vụ> <tên NPC>", LogLevel.Warn);
+                Monitor.Log("Chức vụ chỉ dùng chữ, số, dấu gạch ngang hoặc gạch dưới (tối đa 24 ký tự).", LogLevel.Warn);
                 return;
             }
             NPC? npc = Game1.getCharacterFromName(person);
@@ -94,9 +96,22 @@ public sealed class ModEntry : Mod
                 Monitor.Log($"Không tìm thấy NPC '{person}'. Hãy dùng tên NPC trong game.", LogLevel.Warn);
                 return;
             }
-            string? previousRole = State.Officials.FirstOrDefault(pair => pair.Value.Equals(npc.Name, StringComparison.OrdinalIgnoreCase)).Key;
+            string markerKey = $"{ModManifest.UniqueID}/official-role";
+            if (State.Officials.TryGetValue(role, out string? previousHolder) &&
+                !previousHolder.Equals(npc.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                NPC? previousNpc = Game1.getCharacterFromName(previousHolder);
+                if (previousNpc != null &&
+                    previousNpc.modData.TryGetValue(markerKey, out string previousMarker) &&
+                    previousMarker.Equals(role, StringComparison.OrdinalIgnoreCase))
+                    previousNpc.modData.Remove(markerKey);
+            }
+
+            string? previousRole = State.Officials.FirstOrDefault(pair =>
+                pair.Value.Equals(npc.Name, StringComparison.OrdinalIgnoreCase)).Key;
             if (previousRole != null && !previousRole.Equals(role, StringComparison.OrdinalIgnoreCase))
                 State.Officials.Remove(previousRole);
+
             State.Officials[role] = npc.Name;
             npc.modData[$"{ModManifest.UniqueID}/official-role"] = role;
             Monitor.Log($"Đã bổ nhiệm NPC {npc.displayName} vào chức vụ {role}. Dấu chức vụ đã được lưu trên dữ liệu NPC.", LogLevel.Info);
@@ -111,7 +126,8 @@ public sealed class ModEntry : Mod
                 if (npc != null)
                 {
                     string key = $"{ModManifest.UniqueID}/official-role";
-                    if (npc.modData.TryGetValue(key, out string currentRole) && currentRole == role)
+                    if (npc.modData.TryGetValue(key, out string currentRole) &&
+                        currentRole.Equals(role, StringComparison.OrdinalIgnoreCase))
                         npc.modData.Remove(key);
                 }
                 State.Officials.Remove(role);
@@ -315,7 +331,7 @@ public sealed class ModEntry : Mod
         if (State.LastTaxDay == today) return;
 
         long netIncome = Math.Max(0L, (long)currentMoney - State.LastTaxBalance);
-        long percentageTax = (long)Math.Floor(netIncome * (double)State.TaxRatePercent / 100d);
+        long percentageTax = (long)Math.Floor(netIncome * State.TaxRatePercent / 100m);
         long requestedTax = Math.Min(State.DailyTaxCap, (long)State.DailyTaxFlatAmount + percentageTax);
         int collected = (int)Math.Min(currentMoney, Math.Max(0L, requestedTax));
 
@@ -556,18 +572,18 @@ public sealed class ModEntry : Mod
             : string.Join(", ", State.Officials.Select(pair => $"{pair.Key}: {pair.Value}"));
         string recent = State.BudgetHistory.Count == 0
             ? "Chưa có giao dịch."
-            : string.Join("\\n", State.BudgetHistory.TakeLast(3));
+            : string.Join("\n", State.BudgetHistory.TakeLast(3));
 
         Game1.drawObjectDialogue(
-            "MAYOR: ABSOLUTE AUTHORITY 1.0.0\\n\\n" +
-            $"Thị trưởng: {State.MayorName}\\nChức danh: {State.MayorTitle}\\n" +
-            $"Ngân sách: {State.BudgetBalance:N0}g\\n" +
-            $"Thuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} ({State.TaxRatePercent:0.##}% + {State.DailyTaxFlatAmount:N0}g)\\n" +
-            $"Phúc lợi: {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")} | Hồi phục: {(State.MorningRecoveryEnabled ? "BẬT" : "TẮT")}\\n" +
-            $"Tự phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}\\n\\n" +
-            $"Quan chức: {officials}\\n\\n" +
-            $"Giao dịch gần đây:\\n{recent}\\n\\n" +
-            $"Phím mở bảng: {Config.OpenMayorMenuKey}\\n" +
+            "MAYOR: ABSOLUTE AUTHORITY 1.0.0\n\n" +
+            $"Thị trưởng: {State.MayorName}\nChức danh: {State.MayorTitle}\n" +
+            $"Ngân sách: {State.BudgetBalance:N0}g\n" +
+            $"Thuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} ({State.TaxRatePercent:0.##}% + {State.DailyTaxFlatAmount:N0}g)\n" +
+            $"Phúc lợi: {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")} | Hồi phục: {(State.MorningRecoveryEnabled ? "BẬT" : "TẮT")}\n" +
+            $"Tự phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}\n\n" +
+            $"Quan chức: {officials}\n\n" +
+            $"Giao dịch gần đây:\n{recent}\n\n" +
+            $"Phím mở bảng: {Config.OpenMayorMenuKey}\n" +
             "Dùng /mayor help để xem lệnh quản trị.");
     }
 
