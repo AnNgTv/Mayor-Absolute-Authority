@@ -1,8 +1,8 @@
 {
   "Name": "Mayor: Absolute Authority",
   "Author": "AnNgTv",
-  "Version": "1.0.2",
-  "Description": "Bảng điều hành thị trưởng với lệnh chat /mayor, chức vụ NPC, ngân sách, thuế, phúc lợi, chính sách và tự phù phép công cụ.",
+  "Version": "1.1.0",
+  "Description": "Bảng điều hành thị trưởng bằng menu nút bấm trong game, quản lý quan chức, kinh tế, chính sách, sắc lệnh và tự phù phép.",
   "UniqueID": "AnNgTv.MayorAbsoluteAuthority",
   "EntryDll": "MayorAbsoluteAuthority.dll",
   "MinimumApiVersion": "4.3.2",
