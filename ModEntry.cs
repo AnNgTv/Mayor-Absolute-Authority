@@ -21,7 +21,7 @@ public sealed class ModEntry : Mod
         helper.Events.Input.ButtonPressed += OnButtonPressed;
         if (Config.EnableMayorConsoleCommands)
             Helper.ConsoleCommands.Add("mayor", "Bảng điều hành thị trưởng. Dùng /mayor để xem cú pháp.", OnMayorCommand);
-        Monitor.Log("Mayor: Absolute Authority 0.8.0 đã khởi động.", LogLevel.Info);
+        Monitor.Log("Mayor: Absolute Authority 1.0.0 đã khởi động.", LogLevel.Info);
     }
 
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
@@ -66,6 +66,11 @@ public sealed class ModEntry : Mod
         if (args.Length == 0 || args[0].Equals("status", StringComparison.OrdinalIgnoreCase))
         {
             ShowMayorMenu();
+            return;
+        }
+        if (args[0].Equals("help", StringComparison.OrdinalIgnoreCase))
+        {
+            ShowMayorHelp();
             return;
         }
         if (args[0].Equals("title", StringComparison.OrdinalIgnoreCase) && args.Length >= 2)
@@ -150,7 +155,7 @@ public sealed class ModEntry : Mod
             HandleDecreeCommand(args.Skip(1).ToArray());
             return;
         }
-        Monitor.Log("Cú pháp: /mayor | title <chức danh> | appoint <chức vụ> <tên> | dismiss <chức vụ> | budget ... | tax ... | decree ...", LogLevel.Info);
+        Monitor.Log("Lệnh không hợp lệ. Dùng /mayor help để xem toàn bộ lệnh.", LogLevel.Warn);
     }
 
 
@@ -530,28 +535,40 @@ public sealed class ModEntry : Mod
         Monitor.Log($"{(isDeposit ? "Đã ghi thu" : "Đã ghi chi")} {amount:N0}g. Số dư: {State.BudgetBalance:N0}g.", LogLevel.Info);
     }
 
+    private void ShowMayorHelp()
+    {
+        Monitor.Log("MAYOR: ABSOLUTE AUTHORITY - DANH SÁCH LỆNH", LogLevel.Info);
+        Monitor.Log("/mayor | /mayor status | /mayor help", LogLevel.Info);
+        Monitor.Log("/mayor title <chức danh> | appoint <chức vụ> <tên NPC> | dismiss <chức vụ> | officials", LogLevel.Info);
+        Monitor.Log("/mayor budget status | add <vàng> [lý do] | spend <vàng> [lý do]", LogLevel.Info);
+        Monitor.Log("/mayor fund donate <vàng> | grant <vàng> [lý do]", LogLevel.Info);
+        Monitor.Log("/mayor tax status | on | off | rate <0-100> | flat <vàng> | cap <vàng>", LogLevel.Info);
+        Monitor.Log("/mayor policy status | welfare on|off | recovery on|off", LogLevel.Info);
+        Monitor.Log("/mayor enchant status | on | off | now", LogLevel.Info);
+        Monitor.Log("/mayor decree list | add <id> <tên> | toggle <id> | remove <id>", LogLevel.Info);
+        Monitor.Log($"Phím mở bảng điều hành: {Config.OpenMayorMenuKey}. Tự phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}.", LogLevel.Info);
+    }
+
     private void ShowMayorMenu()
     {
-        string officials = State.Officials.Count == 0 ? "Chưa bổ nhiệm chức vụ nào." :
-            string.Join("\n", State.Officials.Select(pair => $"{pair.Key}: {pair.Value}"));
-        string history = State.BudgetHistory.Count == 0 ? "Chưa có giao dịch." :
-            string.Join("\n", State.BudgetHistory.TakeLast(5));
-        string ordinances = State.Ordinances.Count == 0 ? "Chưa ban hành sắc lệnh nào." :
-            string.Join("\n", State.Ordinances.OrderBy(p => p.Key).Select(p => $"{p.Value.Title}: {(p.Value.Enabled ? "BẬT" : "TẮT")} [{p.Key}]"));
+        string officials = State.Officials.Count == 0
+            ? "Chưa có quan chức."
+            : string.Join(", ", State.Officials.Select(pair => $"{pair.Key}: {pair.Value}"));
+        string recent = State.BudgetHistory.Count == 0
+            ? "Chưa có giao dịch."
+            : string.Join("\\n", State.BudgetHistory.TakeLast(3));
+
         Game1.drawObjectDialogue(
-            "BẢNG ĐIỀU HÀNH THỊ TRƯỞNG\n\n" +
-            $"Chức danh: {State.MayorTitle}\nNgười giữ chức: {State.MayorName}\n" +
-            $"Ngân sách thị trấn: {State.BudgetBalance:N0}g\n" +
-            $"Thuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} | {State.TaxRatePercent:0.##}% + {State.DailyTaxFlatAmount:N0}g (trần {State.DailyTaxCap:N0}g)\n\n" +
-            "Bộ máy chính quyền:\n" + officials + "\n\n" +
-            "Sắc lệnh:\n" + ordinances + "\n\n" +
-            "Giao dịch ngân sách gần đây:\n" + history + "\n\n" +
-            "Lệnh thuế: /mayor tax status|on|off|rate|flat|cap\n" +
-            "Quỹ: /mayor fund donate <vàng> | /mayor fund grant <vàng> [lý do]\n" +
-            $"Chính sách: phúc lợi {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")} ({State.WelfareDailyPayment:N0}g/ngày), hồi phục {(State.MorningRecoveryEnabled ? "BẬT" : "TẮT")}\n" +
-            "Lệnh: /mayor policy status | welfare on|off | recovery on|off\n" +
-            "Lệnh: /mayor decree list | add <id> <tên> | toggle <id> | remove <id>\n" +
-            "Sắc lệnh tùy chỉnh hiện là hồ sơ quản trị; 'welcome' điều khiển lời chào đầu ngày.\n" +
-            "Phúc lợi và trợ cấp đều chuyển vàng thật giữa quỹ thị trấn và ví người chơi.");
+            "MAYOR: ABSOLUTE AUTHORITY 1.0.0\\n\\n" +
+            $"Thị trưởng: {State.MayorName}\\nChức danh: {State.MayorTitle}\\n" +
+            $"Ngân sách: {State.BudgetBalance:N0}g\\n" +
+            $"Thuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} ({State.TaxRatePercent:0.##}% + {State.DailyTaxFlatAmount:N0}g)\\n" +
+            $"Phúc lợi: {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")} | Hồi phục: {(State.MorningRecoveryEnabled ? "BẬT" : "TẮT")}\\n" +
+            $"Tự phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}\\n\\n" +
+            $"Quan chức: {officials}\\n\\n" +
+            $"Giao dịch gần đây:\\n{recent}\\n\\n" +
+            $"Phím mở bảng: {Config.OpenMayorMenuKey}\\n" +
+            "Dùng /mayor help để xem lệnh quản trị.");
     }
+
 }
