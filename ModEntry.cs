@@ -15,6 +15,8 @@ public sealed class ModEntry : Mod
     public override void Entry(IModHelper helper)
     {
         Config = helper.ReadConfig<ModConfig>();
+        Config.MayorTitle ??= "Thị trưởng";
+        Config.OpenMayorMenuKey ??= "M";
         helper.Events.GameLoop.SaveLoaded += OnSaveLoaded;
         helper.Events.GameLoop.Saving += OnSaving;
         helper.Events.GameLoop.DayStarted += OnDayStarted;
@@ -30,6 +32,13 @@ public sealed class ModEntry : Mod
         State.Officials ??= new Dictionary<string, string>();
         State.BudgetHistory ??= new List<string>();
         State.Ordinances ??= new Dictionary<string, MayorOrdinance>();
+        State.BudgetBalance = Math.Max(0L, State.BudgetBalance);
+        State.TaxRatePercent = Math.Clamp(State.TaxRatePercent, 0m, 100m);
+        State.DailyTaxFlatAmount = Math.Max(0, State.DailyTaxFlatAmount);
+        State.DailyTaxCap = Math.Max(0, State.DailyTaxCap);
+        State.LastTaxBalance = Math.Max(0, State.LastTaxBalance);
+        State.WelfareDailyPayment = Math.Max(0, State.WelfareDailyPayment);
+        State.MorningStaminaRecovery = Math.Max(0f, State.MorningStaminaRecovery);
         SyncOfficialNpcTags();
         if (string.IsNullOrWhiteSpace(State.MayorName)) State.MayorName = Game1.player.Name;
         if (string.IsNullOrWhiteSpace(State.MayorTitle)) State.MayorTitle = Config.MayorTitle;
@@ -575,7 +584,7 @@ public sealed class ModEntry : Mod
             : string.Join("\n", State.BudgetHistory.TakeLast(3));
 
         Game1.drawObjectDialogue(
-            "MAYOR: ABSOLUTE AUTHORITY 1.0.0\n\n" +
+            "MAYOR: ABSOLUTE AUTHORITY 1.0.1\n\n" +
             $"Thị trưởng: {State.MayorName}\nChức danh: {State.MayorTitle}\n" +
             $"Ngân sách: {State.BudgetBalance:N0}g\n" +
             $"Thuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} ({State.TaxRatePercent:0.##}% + {State.DailyTaxFlatAmount:N0}g)\n" +
