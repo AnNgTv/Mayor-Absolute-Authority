@@ -1,0 +1,30 @@
+name: Build Mayor Absolute Authority
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Add SMAPI build environment
+        uses: Pathoschild/SMAPI-ModBuildWorkflow/add-build-environment@v1
+      - name: Add Stardew Valley reference assemblies
+        uses: Pathoschild/SMAPI-ModBuildWorkflow/add-reference-assemblies@v1
+      - name: Build mod
+        run: dotnet build --configuration Release
+      - name: Upload mod ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mayor-Absolute-Authority-${{ github.sha }}
+          path: _releases/*.zip
+          if-no-files-found: error
