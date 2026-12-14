@@ -42,24 +42,23 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.0
-          name: 'Mayor: Absolute Authority v0.3.0'
+          tag_name: v0.4.0
+          name: 'Mayor: Absolute Authority v0.4.0'
           body: |
-            ## Mayor: Absolute Authority 0.3.0
+            ## Mayor: Absolute Authority 0.4.0
 
-            Town budget ledger preview.
+            Ordinance management preview.
 
-            - View the town budget with `/mayor budget`.
-            - Record income with `/mayor budget add <amount> [reason]`.
-            - Record expenses with `/mayor budget spend <amount> [reason]`.
-            - Budget balance and the latest 30 transactions are stored per save.
-            - The M-key mayor panel displays the current balance and recent transactions.
+            - Manage ordinance records with `/mayor decree list|add|toggle|remove`.
+            - The `welcome` ordinance controls the mayor's daily greeting.
+            - Ordinances and their enabled states are saved per save.
+            - The M-key mayor panel lists ordinances, officials, and budget history.
 
             **Known limitations**
-            - Budget entries are a separate ledger and do not change player gold.
+            - Custom ordinances are administrative records and do not yet apply taxes, prices, NPC schedules, or other gameplay effects.
+            - Budget entries do not change player gold.
             - Lewis's story role and NPC behavior are not replaced.
-            - Town buildings, taxes, ordinances, festivals, and advanced town control are not implemented.
-            - Enchant +255 and CJB Cheats Menu integration are not implemented yet.
+            - Enchant +255 and CJB Cheats Menu integration are not implemented.
             - Android SMAPI compatibility still needs an on-device test.
 
             Back up your save before testing. This is an early preview.
