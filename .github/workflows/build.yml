@@ -42,28 +42,27 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.0
-          name: 'Mayor: Absolute Authority v0.2.0'
+          tag_name: v0.3.0
+          name: 'Mayor: Absolute Authority v0.3.0'
           body: |
-            ## Mayor: Absolute Authority 0.2.0
+            ## Mayor: Absolute Authority 0.3.0
 
-            First functional preview release.
+            Town budget ledger preview.
 
-            - Mayor control panel: press M or run `/mayor`.
-            - Change the mayor title with `/mayor title <title>`.
-            - Add an official record with `/mayor appoint <role> <name>`.
-            - Remove an official record with `/mayor dismiss <role>`.
-            - Mayor title and official records are stored per save.
-            - Daily mayor greeting.
+            - View the town budget with `/mayor budget`.
+            - Record income with `/mayor budget add <amount> [reason]`.
+            - Record expenses with `/mayor budget spend <amount> [reason]`.
+            - Budget balance and the latest 30 transactions are stored per save.
+            - The M-key mayor panel displays the current balance and recent transactions.
 
             **Known limitations**
-            - Lewis's story role is not replaced yet.
-            - Official appointments are saved records and do not change NPC schedules or AI.
-            - Building, taxes, ordinances, festivals, and advanced town control are not implemented.
+            - Budget entries are a separate ledger and do not change player gold.
+            - Lewis's story role and NPC behavior are not replaced.
+            - Town buildings, taxes, ordinances, festivals, and advanced town control are not implemented.
             - Enchant +255 and CJB Cheats Menu integration are not implemented yet.
             - Android SMAPI compatibility still needs an on-device test.
 
-            Back up your save before testing. This is an early preview, not the final feature-complete version.
+            Back up your save before testing. This is an early preview.
           files: release/*.zip
           fail_on_unmatched_files: true
           make_latest: true
