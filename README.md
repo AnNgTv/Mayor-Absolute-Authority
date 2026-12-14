@@ -2,7 +2,7 @@
 
 Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riêng cho AnNgTv.
 
-## Bản 0.6.0
+## Bản 0.7.0
 - Bảng điều hành mở bằng phím M hoặc lệnh /mayor.
 - Chức danh và hồ sơ bổ nhiệm: /mayor title, /mayor appoint, /mayor dismiss.
 - Ngân sách thị trấn lưu riêng theo từng bản save.
@@ -12,6 +12,9 @@ Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riên
 - Đóng góp quỹ: /mayor fund donate <số vàng>.
 - Trợ cấp từ quỹ: /mayor fund grant <số vàng> [lý do]. Tiền được chuyển thật giữa ngân sách và ví người chơi.
 - Giao dịch thuế, đóng góp và trợ cấp được ghi vào lịch sử ngân sách.
+- Chính sách phúc lợi: `/mayor policy welfare on|off`. Khi bật, quỹ tự cấp 100g vào đầu ngày nếu đủ ngân sách.
+- Chính sách y tế: `/mayor policy recovery on|off`. Khi bật, hồi phục thêm 25 năng lượng vào đầu ngày.
+- Xem trạng thái: `/mayor policy status`. Hai chính sách mặc định tắt; khoản phúc lợi chuyển vàng thật từ quỹ sang ví.
 - Sắc lệnh welcome bật/tắt lời chào thị trưởng đầu ngày; các sắc lệnh tùy chỉnh khác vẫn là hồ sơ quản trị.
 
 ## Giới hạn hiện tại
