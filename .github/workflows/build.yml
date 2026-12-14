@@ -42,21 +42,21 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.0
-          name: 'Mayor: Absolute Authority v0.4.0'
+          tag_name: v0.5.0
+          name: 'Mayor: Absolute Authority v0.5.0'
           body: |
-            ## Mayor: Absolute Authority 0.4.0
+            ## Mayor: Absolute Authority 0.5.0
 
-            Ordinance management preview.
+            Daily town tax and budget integration preview.
 
-            - Manage ordinance records with `/mayor decree list|add|toggle|remove`.
-            - The `welcome` ordinance controls the mayor's daily greeting.
-            - Ordinances and their enabled states are saved per save.
-            - The M-key mayor panel lists ordinances, officials, and budget history.
+            - Configure daily taxes with `/mayor tax on|off|status|rate|flat|cap`.
+            - Tax is calculated from positive net gold change since the previous day, plus an optional flat fee.
+            - Collected tax is deducted from the player and credited to the town budget; tax is off by default.
+            - Daily collection is guarded against duplicate charges when reloading the same day.
 
             **Known limitations**
-            - Custom ordinances are administrative records and do not yet apply taxes, prices, NPC schedules, or other gameplay effects.
-            - Budget entries do not change player gold.
+            - Tax is based on the player’s net gold change, not separate shop or NPC income.
+            - Manual budget entries do not change player gold; tax collection does.
             - Lewis's story role and NPC behavior are not replaced.
             - Enchant +255 and CJB Cheats Menu integration are not implemented.
             - Android SMAPI compatibility still needs an on-device test.
