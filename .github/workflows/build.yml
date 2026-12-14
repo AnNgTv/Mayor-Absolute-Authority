@@ -46,12 +46,12 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.9.0
-          name: 'Mayor: Absolute Authority v0.9.0'
+          tag_name: v1.0.0
+          name: 'Mayor: Absolute Authority v1.0.0'
           body: |
-            ## Mayor: Absolute Authority 0.9.0
+            ## Mayor: Absolute Authority 1.0.0
 
-            Town administration, NPC official roster, and automatic farming-tool enchantment.
+            First stable milestone: mayor dashboard polish, full command help, treasury, policies, NPC official roster, and automatic farming-tool enchantment.
 
             - Configure daily taxes with `/mayor tax on|off|status|rate|flat|cap`.
             - Tax is calculated from positive net gold change since the previous day, plus an optional flat fee.
@@ -63,6 +63,8 @@ jobs:
             - Appoint an existing NPC with `/mayor appoint <role> <NPC name>`; the NPC receives a persistent modData role marker.
             - Dismiss a role with `/mayor dismiss <role>` and inspect the roster with `/mayor officials`.
             - Appointments are validated against NPC character data and re-synchronized after loading a save and at the start of each day.
+            - The mayor dashboard opens with `/mayor` or the configured hotkey (default M), and summarizes the treasury, taxes, policies, enchantment state, officials, and recent transactions.
+            - `/mayor help` lists the complete command set.
             - Automatically applies a valid vanilla enchantment to eligible unenchanted farming tools at the start of each day; toggle with `/mayor enchant on|off`, run manually with `/mayor enchant now`.
             - Only farming tools are eligible; existing enchantments are preserved.
 
@@ -72,7 +74,8 @@ jobs:
             - Lewis's story role, NPC schedules, and AI behavior are not replaced; this release stores and synchronizes official-role metadata only.
             - Welfare and recovery are simple player-facing policies; they do not simulate town-wide NPC welfare.
             - Enchantment level 255 is not implemented; Stardew Valley 1.6 doesn't expose a universal level-255 enchantment system.
-            - CJB Cheats Menu integration is not implemented.
+            - CJB Cheats Menu integration is not implemented; use the built-in mayor dashboard and SMAPI commands.
+            - Enchantment level 255 is not implemented.
             - Android SMAPI compatibility still needs an on-device test.
 
             Back up your save before testing. This is an early preview.
