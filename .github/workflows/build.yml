@@ -46,12 +46,12 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.7.0
-          name: 'Mayor: Absolute Authority v0.7.0'
+          tag_name: v0.8.0
+          name: 'Mayor: Absolute Authority v0.8.0'
           body: |
-            ## Mayor: Absolute Authority 0.7.0
+            ## Mayor: Absolute Authority 0.8.0
 
-            Town welfare and public-policy preview.
+            Town welfare, public policy, and NPC official roster preview.
 
             - Configure daily taxes with `/mayor tax on|off|status|rate|flat|cap`.
             - Tax is calculated from positive net gold change since the previous day, plus an optional flat fee.
@@ -60,11 +60,14 @@ jobs:
             - Toggle daily welfare payments with `/mayor policy welfare on|off`; the default payment is 100g and is paid only when the treasury can afford it.
             - Toggle morning stamina recovery with `/mayor policy recovery on|off`; the default bonus is 25 stamina.
             - Check policy states with `/mayor policy status`; both policies are off by default.
+            - Appoint an existing NPC with `/mayor appoint <role> <NPC name>`; the NPC receives a persistent modData role marker.
+            - Dismiss a role with `/mayor dismiss <role>` and inspect the roster with `/mayor officials`.
+            - Appointments are validated against NPC character data and re-synchronized after loading a save and at the start of each day.
 
             **Known limitations**
             - Tax is based on the player’s net gold change, not separate shop or NPC income.
             - Tax, donations, and grants move actual gold between the player wallet and town treasury.
-            - Lewis's story role and NPC behavior are not replaced.
+            - Lewis's story role, NPC schedules, and AI behavior are not replaced; this release stores and synchronizes official-role metadata only.
             - Welfare and recovery are simple player-facing policies; they do not simulate town-wide NPC welfare.
             - Enchant +255 and CJB Cheats Menu integration are not implemented.
             - Android SMAPI compatibility still needs an on-device test.
