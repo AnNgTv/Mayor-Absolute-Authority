@@ -22,8 +22,6 @@ public sealed class ModEntry : Mod
         helper.Events.GameLoop.Saving += OnSaving;
         helper.Events.GameLoop.DayStarted += OnDayStarted;
         helper.Events.Input.ButtonPressed += OnButtonPressed;
-        if (Config.EnableMayorConsoleCommands)
-            Helper.ConsoleCommands.Add("mayor", "Bảng điều hành thị trưởng. Dùng mayor help để xem cú pháp.", OnMayorCommand);
         Log("Mayor: Absolute Authority 1.1.0 đã khởi động.", LogLevel.Info);
     }
 
