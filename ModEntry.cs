@@ -19,7 +19,7 @@ public sealed class ModEntry : Mod
         helper.Events.Input.ButtonPressed += OnButtonPressed;
 
         if (Config.EnableMayorConsoleCommands)
-            helper.ConsoleCommands.Add("mayor", "Bảng điều hành: /mayor, /mayor appoint <chuc-vu> <ten>, /mayor dismiss <chuc-vu>, /mayor title <chuc-danh>.", OnMayorCommand);
+            helper.ConsoleCommands.Add("mayor", "Bảng điều hành thị trưởng. Dùng /mayor để xem cú pháp.", OnMayorCommand);
 
         Monitor.Log("Mayor: Absolute Authority 0.2.0 đã khởi động.", LogLevel.Info);
     }
@@ -31,26 +31,18 @@ public sealed class ModEntry : Mod
             State.MayorName = Game1.player.Name;
     }
 
-    private void OnSaving(object? sender, SavingEventArgs e)
-    {
-        Helper.Data.WriteSaveData(SaveKey, State);
-    }
+    private void OnSaving(object? sender, SavingEventArgs e) => Helper.Data.WriteSaveData(SaveKey, State);
 
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
-        if (!Config.ShowMayorWelcome || !Context.IsWorldReady)
-            return;
-
-        Game1.addHUDMessage(new HUDMessage(
-            $"{State.MayorTitle} {State.MayorName}: chúc thị trấn một ngày tốt lành!",
-            HUDMessage.newQuest_type));
+        if (Config.ShowMayorWelcome && Context.IsWorldReady)
+            Game1.addHUDMessage(new HUDMessage($"{State.MayorTitle} {State.MayorName}: chúc thị trấn một ngày tốt lành!", HUDMessage.newQuest_type));
     }
 
     private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!Context.IsWorldReady || !Config.OpenMayorMenuKey.Equals(e.Button.ToString(), StringComparison.OrdinalIgnoreCase))
-            return;
-        ShowMayorMenu();
+        if (Context.IsWorldReady && Config.OpenMayorMenuKey.Equals(e.Button.ToString(), StringComparison.OrdinalIgnoreCase))
+            ShowMayorMenu();
     }
 
     private void OnMayorCommand(string command, string[] args)
@@ -79,7 +71,7 @@ public sealed class ModEntry : Mod
             string role = args[1].ToLowerInvariant();
             string person = string.Join(" ", args.Skip(2));
             State.Officials[role] = person;
-            Monitor.Log($"Đã bổ nhiệm {person} vào chức vụ {role}. Đây là hồ sơ chức vụ trong mod, chưa thay đổi lịch trình NPC.", LogLevel.Info);
+            Monitor.Log($"Đã lưu bổ nhiệm {person} vào chức vụ {role}.", LogLevel.Info);
             return;
         }
 
@@ -98,17 +90,13 @@ public sealed class ModEntry : Mod
 
     private void ShowMayorMenu()
     {
-        string officials = State.Officials.Count == 0
-            ? "Chưa bổ nhiệm chức vụ nào."
-            : string.Join("\n", State.Officials.Select(pair => $"{pair.Key}: {pair.Value}"));
-
+        string officials = State.Officials.Count == 0 ? "Chưa bổ nhiệm chức vụ nào." :
+            string.Join("\n", State.Officials.Select(pair => $"{pair.Key}: {pair.Value}"));
         Game1.drawObjectDialogue(
             "BẢNG ĐIỀU HÀNH THỊ TRƯỞNG\n\n" +
-            $"Chức danh: {State.MayorTitle}\n" +
-            $"Người giữ chức: {State.MayorName}\n\n" +
+            $"Chức danh: {State.MayorTitle}\nNgười giữ chức: {State.MayorName}\n\n" +
             "Bộ máy chính quyền:\n" + officials + "\n\n" +
-            "Lệnh: /mayor appoint <chức vụ> <tên>\n" +
-            "/mayor dismiss <chức vụ>\n/mayor title <chức danh>\n\n" +
-            "Hồ sơ chức vụ được lưu theo từng bản save. Việc bổ nhiệm hiện chưa thay đổi hành vi NPC hoặc thay Lewis trong cốt truyện.");
+            "Lệnh: /mayor appoint <chức vụ> <tên>\n/mayor dismiss <chức vụ>\n/mayor title <chức danh>\n\n" +
+            "Danh sách chức vụ được lưu theo save, chưa thay đổi hành vi NPC hoặc vai trò cốt truyện của Lewis.");
     }
 }
