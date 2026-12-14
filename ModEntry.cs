@@ -20,7 +20,7 @@ public sealed class ModEntry : Mod
         helper.Events.Input.ButtonPressed += OnButtonPressed;
         if (Config.EnableMayorConsoleCommands)
             Helper.ConsoleCommands.Add("mayor", "Bảng điều hành thị trưởng. Dùng /mayor để xem cú pháp.", OnMayorCommand);
-        Monitor.Log("Mayor: Absolute Authority 0.4.0 đã khởi động.", LogLevel.Info);
+        Monitor.Log("Mayor: Absolute Authority 0.5.0 đã khởi động.", LogLevel.Info);
     }
 
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
@@ -37,6 +37,7 @@ public sealed class ModEntry : Mod
 
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
+        ProcessDailyTax();
         if (Config.ShowMayorWelcome && IsOrdinanceEnabled("welcome") && Context.IsWorldReady)
             Game1.addHUDMessage(new HUDMessage($"{State.MayorTitle} {State.MayorName}: chúc thị trấn một ngày tốt lành!", HUDMessage.newQuest_type));
     }
@@ -87,12 +88,97 @@ public sealed class ModEntry : Mod
             HandleBudgetCommand(args.Skip(1).ToArray());
             return;
         }
+        if (args[0].Equals("tax", StringComparison.OrdinalIgnoreCase))
+        {
+            HandleTaxCommand(args.Skip(1).ToArray());
+            return;
+        }
         if (args[0].Equals("decree", StringComparison.OrdinalIgnoreCase))
         {
             HandleDecreeCommand(args.Skip(1).ToArray());
             return;
         }
-        Monitor.Log("Cú pháp: /mayor | title <chức danh> | appoint <chức vụ> <tên> | dismiss <chức vụ> | budget ... | decree ...", LogLevel.Info);
+        Monitor.Log("Cú pháp: /mayor | title <chức danh> | appoint <chức vụ> <tên> | dismiss <chức vụ> | budget ... | tax ... | decree ...", LogLevel.Info);
+    }
+
+
+    private void ProcessDailyTax()
+    {
+        if (!Context.IsWorldReady) return;
+        int currentMoney = Math.Max(0, Game1.player.Money);
+        string today = Game1.Date.TotalDays.ToString(CultureInfo.InvariantCulture);
+        if (string.IsNullOrEmpty(State.LastTaxDay))
+        {
+            State.LastTaxDay = today;
+            State.LastTaxBalance = currentMoney;
+            return;
+        }
+        if (State.LastTaxDay == today) return;
+
+        long netIncome = Math.Max(0L, (long)currentMoney - State.LastTaxBalance);
+        long percentageTax = (long)Math.Floor(netIncome * (double)State.TaxRatePercent / 100d);
+        long requestedTax = Math.Min(State.DailyTaxCap, (long)State.DailyTaxFlatAmount + percentageTax);
+        int collected = (int)Math.Min(currentMoney, Math.Max(0L, requestedTax));
+
+        if (State.DailyTaxEnabled && collected > 0)
+        {
+            Game1.player.Money = currentMoney - collected;
+            State.BudgetBalance = State.BudgetBalance > long.MaxValue - collected
+                ? long.MaxValue : State.BudgetBalance + collected;
+            State.BudgetHistory.Add($"{Game1.Date}: Thu thuế {collected:N0}g (thu nhập ròng {netIncome:N0}g)");
+            if (State.BudgetHistory.Count > 30) State.BudgetHistory.RemoveAt(0);
+            Game1.addHUDMessage(new HUDMessage($"Thuế thị trấn: -{collected:N0}g", HUDMessage.newQuest_type));
+            Monitor.Log($"Đã thu {collected:N0}g thuế. Ngân sách: {State.BudgetBalance:N0}g.", LogLevel.Info);
+        }
+        State.LastTaxDay = today;
+        State.LastTaxBalance = Game1.player.Money;
+    }
+
+    private void HandleTaxCommand(string[] args)
+    {
+        if (args.Length == 0 || args[0].Equals("status", StringComparison.OrdinalIgnoreCase))
+        {
+            Monitor.Log($"Thuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} | Tỷ lệ: {State.TaxRatePercent:0.##}% | Phí cố định: {State.DailyTaxFlatAmount:N0}g | Trần/ngày: {State.DailyTaxCap:N0}g", LogLevel.Info);
+            Monitor.Log("Thuế tính trên phần tăng vàng ròng so với mốc đầu ngày trước, cộng phí cố định; chỉ thu khi sang ngày mới.", LogLevel.Info);
+            return;
+        }
+        if (args[0].Equals("on", StringComparison.OrdinalIgnoreCase) && args.Length == 1)
+        {
+            State.DailyTaxEnabled = true;
+            State.LastTaxDay = Game1.Date.TotalDays.ToString(CultureInfo.InvariantCulture);
+            State.LastTaxBalance = Game1.player.Money;
+            Monitor.Log("Đã bật thuế. Hôm nay là ngày thiết lập mốc; lần thu đầu tiên diễn ra khi sang ngày kế tiếp.", LogLevel.Info);
+            return;
+        }
+        if (args[0].Equals("off", StringComparison.OrdinalIgnoreCase) && args.Length == 1)
+        {
+            State.DailyTaxEnabled = false;
+            Monitor.Log("Đã tắt thuế.", LogLevel.Info);
+            return;
+        }
+        if (args[0].Equals("rate", StringComparison.OrdinalIgnoreCase) && args.Length == 2 &&
+            decimal.TryParse(args[1], NumberStyles.Number, CultureInfo.InvariantCulture, out decimal rate) &&
+            rate >= 0m && rate <= 100m)
+        {
+            State.TaxRatePercent = rate;
+            Monitor.Log($"Đã đặt thuế thu nhập {rate:0.##}%.", LogLevel.Info);
+            return;
+        }
+        if (args[0].Equals("flat", StringComparison.OrdinalIgnoreCase) && args.Length == 2 &&
+            int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int flat) && flat >= 0)
+        {
+            State.DailyTaxFlatAmount = flat;
+            Monitor.Log($"Đã đặt phí cố định {flat:N0}g/ngày.", LogLevel.Info);
+            return;
+        }
+        if (args[0].Equals("cap", StringComparison.OrdinalIgnoreCase) && args.Length == 2 &&
+            int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int cap) && cap >= 0)
+        {
+            State.DailyTaxCap = cap;
+            Monitor.Log($"Đã đặt trần thuế {cap:N0}g/ngày.", LogLevel.Info);
+            return;
+        }
+        Monitor.Log("Cú pháp: /mayor tax status | on | off | rate <0-100> | flat <vàng> | cap <vàng>", LogLevel.Info);
     }
 
     private void HandleDecreeCommand(string[] args)
@@ -197,10 +283,12 @@ public sealed class ModEntry : Mod
         Game1.drawObjectDialogue(
             "BẢNG ĐIỀU HÀNH THỊ TRƯỞNG\n\n" +
             $"Chức danh: {State.MayorTitle}\nNgười giữ chức: {State.MayorName}\n" +
-            $"Ngân sách thị trấn: {State.BudgetBalance:N0}g\n\n" +
+            $"Ngân sách thị trấn: {State.BudgetBalance:N0}g\n" +
+            $"Thuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} | {State.TaxRatePercent:0.##}% + {State.DailyTaxFlatAmount:N0}g (trần {State.DailyTaxCap:N0}g)\n\n" +
             "Bộ máy chính quyền:\n" + officials + "\n\n" +
             "Sắc lệnh:\n" + ordinances + "\n\n" +
             "Giao dịch ngân sách gần đây:\n" + history + "\n\n" +
+            "Lệnh thuế: /mayor tax status|on|off|rate|flat|cap\n" +
             "Lệnh: /mayor decree list | add <id> <tên> | toggle <id> | remove <id>\n" +
             "Sắc lệnh tùy chỉnh hiện là hồ sơ quản trị; 'welcome' điều khiển lời chào đầu ngày.\n" +
             "Sổ ngân sách không tự thay đổi vàng người chơi.");
