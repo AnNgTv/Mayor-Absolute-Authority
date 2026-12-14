@@ -2,6 +2,7 @@ using System.Globalization;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
+using StardewValley.Enchantments;
 
 namespace MayorAbsoluteAuthority;
 
@@ -41,6 +42,7 @@ public sealed class ModEntry : Mod
         ProcessDailyTax();
         ApplyDailyPolicies();
         SyncOfficialNpcTags();
+        if (Config.EnableAutoEnchant) AutoEnchantFarmingTools(false);
         if (Config.ShowMayorWelcome && IsOrdinanceEnabled("welcome") && Context.IsWorldReady)
             Game1.addHUDMessage(new HUDMessage($"{State.MayorTitle} {State.MayorName}: chúc thị trấn một ngày tốt lành!", HUDMessage.newQuest_type));
     }
@@ -133,6 +135,11 @@ public sealed class ModEntry : Mod
             HandlePolicyCommand(args.Skip(1).ToArray());
             return;
         }
+        if (args[0].Equals("enchant", StringComparison.OrdinalIgnoreCase))
+        {
+            HandleEnchantCommand(args.Skip(1).ToArray());
+            return;
+        }
         if (args[0].Equals("officials", StringComparison.OrdinalIgnoreCase))
         {
             ShowOfficials();
@@ -146,6 +153,63 @@ public sealed class ModEntry : Mod
         Monitor.Log("Cú pháp: /mayor | title <chức danh> | appoint <chức vụ> <tên> | dismiss <chức vụ> | budget ... | tax ... | decree ...", LogLevel.Info);
     }
 
+
+
+    private void HandleEnchantCommand(string[] args)
+    {
+        if (args.Length == 0 || args[0].Equals("status", StringComparison.OrdinalIgnoreCase))
+        {
+            Monitor.Log($"Tự động phù phép công cụ nông trại: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}. Chỉ áp dụng cho công cụ chưa có phù phép.", LogLevel.Info);
+            return;
+        }
+        if (args.Length == 1 && (args[0].Equals("on", StringComparison.OrdinalIgnoreCase) || args[0].Equals("off", StringComparison.OrdinalIgnoreCase)))
+        {
+            Config.EnableAutoEnchant = args[0].Equals("on", StringComparison.OrdinalIgnoreCase);
+            Helper.WriteConfig(Config);
+            Monitor.Log($"Tự động phù phép đã {(Config.EnableAutoEnchant ? "bật" : "tắt")}.", LogLevel.Info);
+            if (Config.EnableAutoEnchant) AutoEnchantFarmingTools(false);
+            return;
+        }
+        if (args.Length == 1 && args[0].Equals("now", StringComparison.OrdinalIgnoreCase))
+        {
+            AutoEnchantFarmingTools(true);
+            return;
+        }
+        Monitor.Log("Cú pháp: /mayor enchant status | on | off | now", LogLevel.Info);
+    }
+
+    private void AutoEnchantFarmingTools(bool force)
+    {
+        if (!Context.IsWorldReady) return;
+        int enchanted = 0;
+        foreach (Item? item in Game1.player.Items)
+        {
+            if (item is not Tool tool || !IsFarmingTool(tool))
+                continue;
+            if (tool.enchantments.Count > 0)
+                continue;
+
+            List<BaseEnchantment> available = BaseEnchantment.GetAvailableEnchantments()
+                .Where(enchantment => enchantment.CanApplyTo(tool))
+                .ToList();
+            if (available.Count == 0)
+                continue;
+
+            BaseEnchantment selected = available[Game1.random.Next(available.Count)];
+            tool.AddEnchantment(selected);
+            enchanted++;
+        }
+
+        Monitor.Log(enchanted > 0
+            ? $"Đã tự phù phép {enchanted} công cụ nông trại bằng phù phép hợp lệ trong game."
+            : "Không có công cụ nông trại phù hợp cần phù phép.", LogLevel.Info);
+    }
+
+    private static bool IsFarmingTool(Tool tool)
+    {
+        string type = tool.GetType().Name;
+        return type is "Axe" or "Hoe" or "Pickaxe" or "WateringCan" or "FishingRod" or "Pan";
+    }
 
     private void SyncOfficialNpcTags()
     {
