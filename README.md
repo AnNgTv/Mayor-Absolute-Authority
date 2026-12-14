@@ -2,7 +2,7 @@
 
 Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riêng cho AnNgTv.
 
-## Bản 0.8.0
+## Bản 0.9.0
 - Bảng điều hành mở bằng phím M hoặc lệnh /mayor.
 - Chức danh và hồ sơ bổ nhiệm: /mayor title, /mayor appoint, /mayor dismiss.
 - Ngân sách thị trấn lưu riêng theo từng bản save.
@@ -18,6 +18,8 @@ Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riên
 - Bổ nhiệm NPC thật bằng `/mayor appoint <chức vụ> <tên NPC>`; NPC phải tồn tại trong dữ liệu nhân vật.
 - Bãi nhiệm bằng `/mayor dismiss <chức vụ>`; xem danh sách và trạng thái xác thực bằng `/mayor officials`.
 - Chức vụ được gắn vào `modData` của NPC và được đồng bộ lại khi tải save/đầu ngày. Lịch trình và AI gốc chưa bị chỉnh sửa.
+- Tự động phù phép công cụ nông trại chưa có phù phép vào đầu ngày; có thể bật/tắt bằng `/mayor enchant on|off`, xem trạng thái bằng `/mayor enchant status`, hoặc chạy thủ công bằng `/mayor enchant now`.
+- Chỉ áp dụng phù phép hợp lệ có sẵn trong game cho rìu, cuốc, vòi tưới, cần câu và chảo; không tự thay phù phép đang có.
 - Sắc lệnh welcome bật/tắt lời chào thị trưởng đầu ngày; các sắc lệnh tùy chỉnh khác vẫn là hồ sơ quản trị.
 
 ## Giới hạn hiện tại
@@ -25,7 +27,7 @@ Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riên
 - Chưa xây dựng/cải tạo công trình trong thị trấn.
 - Lewis chưa bị thay khỏi vai trò cốt truyện.
 - Chức vụ bổ nhiệm hiện chỉ là hồ sơ, chưa thay đổi lịch hoặc AI NPC.
-- Enchant cấp 255 chưa được triển khai; cần xác minh API Stardew 1.6.
+- Cấp phù phép 255 chưa được triển khai: Stardew Valley 1.6 không có cơ chế chung để đặt cấp 255 cho mọi phù phép; bản này dùng các phù phép hợp lệ của game.
 - Chưa tích hợp tab riêng vào CJB Cheats Menu.
 - Chưa kiểm thử trực tiếp trên SMAPI Android 4.3.2.3.
 
