@@ -43,7 +43,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.2.0
-          name: Mayor: Absolute Authority v0.2.0
+          name: 'Mayor: Absolute Authority v0.2.0'
           body: |
             ## Mayor: Absolute Authority 0.2.0
 
