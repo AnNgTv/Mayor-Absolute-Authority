@@ -167,7 +167,7 @@ public sealed class ModEntry : Mod
             Config.EnableAutoEnchant = args[0].Equals("on", StringComparison.OrdinalIgnoreCase);
             Helper.WriteConfig(Config);
             Monitor.Log($"Tự động phù phép đã {(Config.EnableAutoEnchant ? "bật" : "tắt")}.", LogLevel.Info);
-            if (Config.EnableAutoEnchant) AutoEnchantFarmingTools(false);
+            if (Config.EnableAutoEnchant) AutoEnchantFarmingTools();
             return;
         }
         if (args.Length == 1 && args[0].Equals("now", StringComparison.OrdinalIgnoreCase))
