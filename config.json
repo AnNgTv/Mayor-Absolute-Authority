@@ -1,0 +1,9 @@
+{
+  "MayorTitle": "Thị trưởng",
+  "ShowMayorWelcome": true,
+  "EnableMayorConsoleCommands": true,
+  "EnableAutoEnchant": false,
+  "TargetEnchantLevel": 255,
+  "AutoEnchantOnlyWhenForgeAvailable": true,
+  "OpenMayorMenuKey": "M"
+}
