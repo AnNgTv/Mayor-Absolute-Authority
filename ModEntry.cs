@@ -42,7 +42,7 @@ public sealed class ModEntry : Mod
         ProcessDailyTax();
         ApplyDailyPolicies();
         SyncOfficialNpcTags();
-        if (Config.EnableAutoEnchant) AutoEnchantFarmingTools(false);
+        if (Config.EnableAutoEnchant) AutoEnchantFarmingTools();
         if (Config.ShowMayorWelcome && IsOrdinanceEnabled("welcome") && Context.IsWorldReady)
             Game1.addHUDMessage(new HUDMessage($"{State.MayorTitle} {State.MayorName}: chúc thị trấn một ngày tốt lành!", HUDMessage.newQuest_type));
     }
@@ -172,13 +172,13 @@ public sealed class ModEntry : Mod
         }
         if (args.Length == 1 && args[0].Equals("now", StringComparison.OrdinalIgnoreCase))
         {
-            AutoEnchantFarmingTools(true);
+            AutoEnchantFarmingTools();
             return;
         }
         Monitor.Log("Cú pháp: /mayor enchant status | on | off | now", LogLevel.Info);
     }
 
-    private void AutoEnchantFarmingTools(bool force)
+    private void AutoEnchantFarmingTools()
     {
         if (!Context.IsWorldReady) return;
         int enchanted = 0;
