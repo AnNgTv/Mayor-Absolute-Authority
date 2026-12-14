@@ -1,8 +1,8 @@
 {
   "Name": "Mayor: Absolute Authority",
   "Author": "AnNgTv",
-  "Version": "0.7.0",
-  "Description": "Bảng điều hành thị trưởng, chức vụ, ngân sách, thuế, phúc lợi và chính sách thị trấn.",
+  "Version": "0.8.0",
+  "Description": "Bảng điều hành thị trưởng, chức vụ, ngân sách, thuế, phúc lợi, chính sách và quản lý quan chức NPC.",
   "UniqueID": "AnNgTv.MayorAbsoluteAuthority",
   "EntryDll": "MayorAbsoluteAuthority.dll",
   "MinimumApiVersion": "4.3.2",
