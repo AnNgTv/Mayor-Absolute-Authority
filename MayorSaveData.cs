@@ -14,6 +14,10 @@ public sealed class MayorSaveData
     public int DailyTaxCap { get; set; } = 5000;
     public string LastTaxDay { get; set; } = "";
     public int LastTaxBalance { get; set; }
+    public bool WelfarePolicyEnabled { get; set; }
+    public int WelfareDailyPayment { get; set; } = 100;
+    public bool MorningRecoveryEnabled { get; set; }
+    public float MorningStaminaRecovery { get; set; } = 25f;
 }
 
 public sealed class MayorOrdinance
