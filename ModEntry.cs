@@ -38,6 +38,7 @@ public sealed class ModEntry : Mod
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
         ProcessDailyTax();
+        ApplyDailyPolicies();
         if (Config.ShowMayorWelcome && IsOrdinanceEnabled("welcome") && Context.IsWorldReady)
             Game1.addHUDMessage(new HUDMessage($"{State.MayorTitle} {State.MayorName}: chúc thị trấn một ngày tốt lành!", HUDMessage.newQuest_type));
     }
@@ -98,6 +99,11 @@ public sealed class ModEntry : Mod
             HandleFundCommand(args.Skip(1).ToArray());
             return;
         }
+        if (args[0].Equals("policy", StringComparison.OrdinalIgnoreCase))
+        {
+            HandlePolicyCommand(args.Skip(1).ToArray());
+            return;
+        }
         if (args[0].Equals("decree", StringComparison.OrdinalIgnoreCase))
         {
             HandleDecreeCommand(args.Skip(1).ToArray());
@@ -106,6 +112,63 @@ public sealed class ModEntry : Mod
         Monitor.Log("Cú pháp: /mayor | title <chức danh> | appoint <chức vụ> <tên> | dismiss <chức vụ> | budget ... | tax ... | decree ...", LogLevel.Info);
     }
 
+
+    private void ApplyDailyPolicies()
+    {
+        if (!Context.IsWorldReady) return;
+
+        if (State.WelfarePolicyEnabled && State.BudgetBalance >= State.WelfareDailyPayment && State.WelfareDailyPayment > 0)
+        {
+            int payment = State.WelfareDailyPayment;
+            if (Game1.player.Money <= int.MaxValue - payment)
+            {
+                State.BudgetBalance -= payment;
+                Game1.player.Money += payment;
+                AddBudgetHistory($"{Game1.Date}: -{payment:N0}g | Trợ cấp phúc lợi hằng ngày");
+                Game1.addHUDMessage(new HUDMessage($"Phúc lợi thị trưởng: +{payment:N0}g", HUDMessage.newQuest_type));
+            }
+        }
+
+        if (State.MorningRecoveryEnabled)
+        {
+            float before = Game1.player.Stamina;
+            Game1.player.Stamina = Math.Min(Game1.player.MaxStamina, before + State.MorningStaminaRecovery);
+            float recovered = Game1.player.Stamina - before;
+            if (recovered > 0)
+                Game1.addHUDMessage(new HUDMessage($"Chính sách y tế: +{recovered:0} năng lượng", HUDMessage.newQuest_type));
+        }
+    }
+
+    private void HandlePolicyCommand(string[] args)
+    {
+        if (args.Length == 0 || args[0].Equals("status", StringComparison.OrdinalIgnoreCase))
+        {
+            Monitor.Log($"Phúc lợi: {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")} | Trợ cấp/ngày: {State.WelfareDailyPayment:N0}g | Hồi phục buổi sáng: {(State.MorningRecoveryEnabled ? "BẬT" : "TẮT")} (+{State.MorningStaminaRecovery:0} năng lượng)", LogLevel.Info);
+            return;
+        }
+
+        if (args.Length != 2 || (args[1].ToLowerInvariant() != "on" && args[1].ToLowerInvariant() != "off"))
+        {
+            Monitor.Log("Cú pháp: /mayor policy status | welfare on|off | recovery on|off", LogLevel.Warn);
+            return;
+        }
+
+        bool enabled = args[1].Equals("on", StringComparison.OrdinalIgnoreCase);
+        if (args[0].Equals("welfare", StringComparison.OrdinalIgnoreCase))
+        {
+            State.WelfarePolicyEnabled = enabled;
+            Monitor.Log($"Chính sách trợ cấp phúc lợi đã {(enabled ? "bật" : "tắt")}. Chi trả vào đầu ngày nếu ngân sách đủ.", LogLevel.Info);
+            return;
+        }
+        if (args[0].Equals("recovery", StringComparison.OrdinalIgnoreCase))
+        {
+            State.MorningRecoveryEnabled = enabled;
+            Monitor.Log($"Chính sách hồi phục năng lượng buổi sáng đã {(enabled ? "bật" : "tắt")}.", LogLevel.Info);
+            return;
+        }
+
+        Monitor.Log("Chính sách hợp lệ: welfare, recovery.", LogLevel.Warn);
+    }
 
     private void ProcessDailyTax()
     {
@@ -359,8 +422,10 @@ public sealed class ModEntry : Mod
             "Giao dịch ngân sách gần đây:\n" + history + "\n\n" +
             "Lệnh thuế: /mayor tax status|on|off|rate|flat|cap\n" +
             "Quỹ: /mayor fund donate <vàng> | /mayor fund grant <vàng> [lý do]\n" +
+            $"Chính sách: phúc lợi {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")} ({State.WelfareDailyPayment:N0}g/ngày), hồi phục {(State.MorningRecoveryEnabled ? "BẬT" : "TẮT")}\n" +
+            "Lệnh: /mayor policy status | welfare on|off | recovery on|off\n" +
             "Lệnh: /mayor decree list | add <id> <tên> | toggle <id> | remove <id>\n" +
             "Sắc lệnh tùy chỉnh hiện là hồ sơ quản trị; 'welcome' điều khiển lời chào đầu ngày.\n" +
-            "Sổ ngân sách không tự thay đổi vàng người chơi.");
+            "Phúc lợi và trợ cấp đều chuyển vàng thật giữa quỹ thị trấn và ví người chơi.");
     }
 }
