@@ -1,0 +1,10 @@
+{
+  "Name": "Mayor: Absolute Authority",
+  "Author": "AnNgTv",
+  "Version": "0.1.0",
+  "Description": "A Vietnamese mayor-management expansion for Stardew Valley.",
+  "UniqueID": "AnNgTv.MayorAbsoluteAuthority",
+  "EntryDll": "MayorAbsoluteAuthority.dll",
+  "MinimumApiVersion": "4.3.2",
+  "UpdateKeys": []
+}
