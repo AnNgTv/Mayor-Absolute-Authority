@@ -2,8 +2,9 @@
 
 Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riêng cho AnNgTv.
 
-## Bản 0.9.0
-- Bảng điều hành mở bằng phím M hoặc lệnh /mayor.
+## Bản 1.0.0
+- Bảng điều hành mở bằng phím M (có thể đổi trong config) hoặc lệnh /mayor. Bảng hiển thị trạng thái ngân sách, thuế, chính sách, tự phù phép và quan chức.
+- `/mayor help` liệt kê đầy đủ lệnh quản trị.
 - Chức danh và hồ sơ bổ nhiệm: /mayor title, /mayor appoint, /mayor dismiss.
 - Ngân sách thị trấn lưu riêng theo từng bản save.
 - Thuế theo ngày: /mayor tax on|off|status|rate|flat|cap. Thuế mặc định tắt.
@@ -27,11 +28,11 @@ Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riên
 - Chưa xây dựng/cải tạo công trình trong thị trấn.
 - Lewis chưa bị thay khỏi vai trò cốt truyện.
 - Chức vụ bổ nhiệm hiện chỉ là hồ sơ, chưa thay đổi lịch hoặc AI NPC.
-- Cấp phù phép 255 chưa được triển khai: Stardew Valley 1.6 không có cơ chế chung để đặt cấp 255 cho mọi phù phép; bản này dùng các phù phép hợp lệ của game.
-- Chưa tích hợp tab riêng vào CJB Cheats Menu.
+- Cấp phù phép 255 chưa được triển khai. Mod chỉ chọn phù phép hợp lệ của game và không thay đổi cấp độ phù phép.
+- Chưa tích hợp tab riêng vào CJB Cheats Menu; dùng bảng điều hành tích hợp và lệnh SMAPI.
 - Chưa kiểm thử trực tiếp trên SMAPI Android 4.3.2.3.
 
-## Mục tiêu tương thích
+## Trạng thái v1.0.0\nĐây là mốc phát hành 1.0.0 của dự án. Các tính năng được mô tả ở trên đã được biên dịch qua GitHub Actions; vẫn cần kiểm thử trực tiếp trong game và trên SMAPI Android trước khi xác nhận tương thích runtime.\n\n## Mục tiêu tương thích
 Stardew Valley 1.6.15.2, SMAPI Android 4.3.2.3 ưu tiên kiểm thử, .NET 6.0. Build bằng GitHub Actions.
 
 ## Cài đặt
