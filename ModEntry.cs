@@ -358,6 +358,7 @@ public sealed class ModEntry : Mod
             "Sắc lệnh:\n" + ordinances + "\n\n" +
             "Giao dịch ngân sách gần đây:\n" + history + "\n\n" +
             "Lệnh thuế: /mayor tax status|on|off|rate|flat|cap\n" +
+            "Quỹ: /mayor fund donate <vàng> | /mayor fund grant <vàng> [lý do]\n" +
             "Lệnh: /mayor decree list | add <id> <tên> | toggle <id> | remove <id>\n" +
             "Sắc lệnh tùy chỉnh hiện là hồ sơ quản trị; 'welcome' điều khiển lời chào đầu ngày.\n" +
             "Sổ ngân sách không tự thay đổi vàng người chơi.");
