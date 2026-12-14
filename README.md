@@ -2,31 +2,26 @@
 
 Mod mở rộng vai trò thị trưởng cho Stardew Valley, phát triển riêng cho AnNgTv.
 
+## Bản 0.2.0
+- Bảng điều hành mở bằng phím M hoặc lệnh `/mayor`.
+- Đổi chức danh: `/mayor title <chức danh>`.
+- Bổ nhiệm chức vụ: `/mayor appoint <chức vụ> <tên>`.
+- Bãi nhiệm: `/mayor dismiss <chức vụ>`.
+- Dữ liệu chức danh và quan chức được lưu riêng theo từng bản save.
+- Hiển thị lời chào thị trưởng đầu ngày.
+
+## Giới hạn hiện tại
+- Danh sách bổ nhiệm là hồ sơ quản trị của mod, chưa thay đổi lịch trình, AI hoặc hành vi NPC.
+- Lewis chưa bị thay khỏi vai trò cốt truyện.
+- Chưa có quyền xây dựng, ngân sách/thuế, sắc lệnh, lịch lễ hội hoặc điều khiển NPC.
+- Enchant cấp 255 chưa được triển khai; cần xác minh giới hạn và API enchant của Stardew 1.6 trước khi can thiệp.
+- Chưa tích hợp tab riêng vào CJB Cheats Menu. Bảng điều khiển độc lập được ưu tiên trước.
+
 ## Mục tiêu tương thích
-- Stardew Valley 1.6.15.2 (Android là nền tảng ưu tiên kiểm thử).
-- SMAPI Android 4.3.2.3.
+- Stardew Valley 1.6.15.2.
+- SMAPI Android 4.3.2.3 ưu tiên kiểm thử.
 - .NET 6.0.
-- Biên dịch bằng GitHub Actions; không cần cài SDK hoặc Terminal trên điện thoại.
-
-## Bản 0.1.0
-Đây là **bản nền thử nghiệm**, chưa phải bản mod hoàn chỉnh:
-- Có manifest và cấu hình riêng.
-- Lệnh `/mayor` mở bảng điều hành nền.
-- Phím mở menu mặc định: `M`.
-- Hiển thị lời chào thị trưởng khi bắt đầu ngày mới.
-- Chưa thay Lewis khỏi vai trò cốt truyện.
-- Chưa triển khai quyền quản lý NPC, kinh tế, công trình hoặc enchant +255.
-
-## Kế hoạch phát triển
-1. Xác minh API và hành vi trên SMAPI Android 4.3.2.3.
-2. Xây hệ thống chức danh/quyền thị trưởng, có lưu dữ liệu riêng và cơ chế an toàn cho save.
-3. Bảng điều hành, sắc lệnh, hội đồng và quản lý NPC.
-4. Kinh tế, ngân sách, công trình và sự kiện thị trấn.
-5. Nghiên cứu cơ chế enchant thực tế của Stardew 1.6; không giả định vanilla hỗ trợ cấp enchant 255.
-6. Đánh giá khả năng tích hợp CJB Cheats Menu. CJB không mặc định cung cấp API thêm tab tùy ý, nên không chỉnh sửa trực tiếp mod CJB.
-
-## Build
-GitHub Actions chạy khi push lên `main`, sau đó đóng gói ZIP làm artifact. Bản phát hành chỉ được tạo sau khi build thành công.
+- Build trên GitHub Actions, không cần SDK/Terminal trên điện thoại.
 
 ## Cài đặt
-Giải nén thư mục mod vào `Mods` của SMAPI. Sao lưu save và thử trên bản sao trước khi dùng save chính.
+Giải nén ZIP vào thư mục `Mods`. Sao lưu save và thử trên bản sao trước khi dùng save chính.
