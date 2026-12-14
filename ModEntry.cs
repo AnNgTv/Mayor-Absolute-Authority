@@ -12,7 +12,6 @@ public sealed class ModEntry : Mod
     private const string SaveKey = "mayor-state-v1";
     private ModConfig Config = null!;
     private MayorSaveData State = new();
-    private ChatBox? ActiveChatBox;
 
     public override void Entry(IModHelper helper)
     {
@@ -23,13 +22,9 @@ public sealed class ModEntry : Mod
         helper.Events.GameLoop.Saving += OnSaving;
         helper.Events.GameLoop.DayStarted += OnDayStarted;
         helper.Events.Input.ButtonPressed += OnButtonPressed;
-        // Register a native Stardew chat command, so players can type /mayor in-game.
-        ChatCommands.Register("mayor", OnMayorChatCommand,
-            name => $"{name}: mở bảng thị trưởng hoặc dùng help để xem lệnh.");
-
         if (Config.EnableMayorConsoleCommands)
             Helper.ConsoleCommands.Add("mayor", "Bảng điều hành thị trưởng. Dùng mayor help để xem cú pháp.", OnMayorCommand);
-        Log("Mayor: Absolute Authority 1.0.2 đã khởi động.", LogLevel.Info);
+        Log("Mayor: Absolute Authority 1.1.0 đã khởi động.", LogLevel.Info);
     }
 
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
@@ -71,24 +66,11 @@ public sealed class ModEntry : Mod
     private bool IsOrdinanceEnabled(string id) =>
         !State.Ordinances.TryGetValue(id, out MayorOrdinance? ordinance) || ordinance.Enabled;
 
-    private void OnMayorChatCommand(string[] command, ChatBox chat)
-    {
-        // The first token is the command name; the remaining tokens are its arguments.
-        ActiveChatBox = chat;
-        try
-        {
-            OnMayorCommand("mayor", command.Skip(1).ToArray());
-        }
-        finally
-        {
-            ActiveChatBox = null;
-        }
-    }
-
     private void Log(string message, LogLevel level)
     {
         Monitor.Log(message, level);
-        ActiveChatBox?.addInfoMessage(message);
+        if (Context.IsWorldReady && level >= LogLevel.Warn)
+            Game1.addHUDMessage(new HUDMessage(message, HUDMessage.error_type));
     }
 
     private void OnMayorCommand(string command, string[] args)
@@ -600,26 +582,193 @@ public sealed class ModEntry : Mod
         Log($"Phím mở bảng điều hành: {Config.OpenMayorMenuKey}. Tự phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}.", LogLevel.Info);
     }
 
+    private void OpenMenu(string text, (string Key, string Label)[] options, Action<string> onSelect)
+    {
+        Response[] responses = options.Select(option => new Response(option.Key, option.Label)).ToArray();
+        Game1.currentLocation.createQuestionDialogue(text, responses, (farmer, answer) => onSelect(answer));
+    }
+
     private void ShowMayorMenu()
     {
-        string officials = State.Officials.Count == 0
-            ? "Chưa có quan chức."
-            : string.Join(", ", State.Officials.Select(pair => $"{pair.Key}: {pair.Value}"));
-        string recent = State.BudgetHistory.Count == 0
-            ? "Chưa có giao dịch."
-            : string.Join("\n", State.BudgetHistory.TakeLast(3));
+        string officials = State.Officials.Count == 0 ? "Chưa có quan chức." :
+            string.Join("\n", State.Officials.OrderBy(p => p.Key).Select(pair => $"{pair.Key}: {pair.Value}"));
+        OpenMenu(
+            $"MAYOR: ABSOLUTE AUTHORITY 1.1.0\nThị trưởng: {State.MayorName}\nChức danh: {State.MayorTitle}\nNgân sách: {State.BudgetBalance:N0}g\nThuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} | {State.TaxRatePercent:0.##}%\nPhúc lợi: {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")}\nTự phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}\n\nQUAN CHỨC\n{officials}\n\nChọn khu vực quản trị:",
+            new[] { ("officials", "🏛 Quan chức"), ("economy", "💰 Kinh tế"), ("policies", "📜 Chính sách"), ("more", "Tiếp theo ➜") },
+            answer =>
+            {
+                switch (answer)
+                {
+                    case "officials": ShowOfficialsMenu(); break;
+                    case "economy": ShowEconomyMenu(); break;
+                    case "policies": ShowPoliciesMenu(); break;
+                    case "more": ShowMoreMenu(); break;
+                }
+            });
+    }
 
-        Game1.drawObjectDialogue(
-            "MAYOR: ABSOLUTE AUTHORITY 1.0.2\n\n" +
-            $"Thị trưởng: {State.MayorName}\nChức danh: {State.MayorTitle}\n" +
-            $"Ngân sách: {State.BudgetBalance:N0}g\n" +
-            $"Thuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} ({State.TaxRatePercent:0.##}% + {State.DailyTaxFlatAmount:N0}g)\n" +
-            $"Phúc lợi: {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")} | Hồi phục: {(State.MorningRecoveryEnabled ? "BẬT" : "TẮT")}\n" +
-            $"Tự phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}\n\n" +
-            $"Quan chức: {officials}\n\n" +
-            $"Giao dịch gần đây:\n{recent}\n\n" +
-            $"Phím mở bảng: {Config.OpenMayorMenuKey}\n" +
-            "Dùng /mayor help để xem lệnh quản trị.");
+    private void ShowMoreMenu()
+    {
+        OpenMenu("CÁC CƠ QUAN KHÁC\nChọn chức năng:", new[]
+        {
+            ("enchant", "✨ Phù phép"), ("decrees", "📃 Sắc lệnh"),
+            ("title", "🎖 Chức danh"), ("back", "⬅ Quay lại")
+        }, answer =>
+        {
+            switch (answer)
+            {
+                case "enchant": ShowEnchantMenu(); break;
+                case "decrees": ShowDecreesMenu(); break;
+                case "title":
+                    State.MayorTitle = State.MayorTitle == "Thị trưởng" ? "Thị trưởng tối cao" : "Thị trưởng";
+                    ShowMayorMenu();
+                    break;
+                case "back": ShowMayorMenu(); break;
+            }
+        });
+    }
+
+    private void ShowEconomyMenu()
+    {
+        OpenMenu($"BỘ TÀI CHÍNH\nNgân sách: {State.BudgetBalance:N0}g\nThuế: {(State.DailyTaxEnabled ? "ĐANG BẬT" : "ĐANG TẮT")}\nTỷ lệ: {State.TaxRatePercent:0.##}%\nPhí cố định: {State.DailyTaxFlatAmount:N0}g\nTrần/ngày: {State.DailyTaxCap:N0}g\n\nChọn thao tác:",
+            new[] { ("tax", State.DailyTaxEnabled ? "Tắt thuế" : "Bật thuế"), ("rate5", "Thuế 5%"), ("rate10", "Thuế 10%"), ("next", "Thêm ➜") },
+            answer =>
+            {
+                if (answer == "tax")
+                {
+                    State.DailyTaxEnabled = !State.DailyTaxEnabled;
+                    State.LastTaxDay = Game1.Date.TotalDays.ToString(CultureInfo.InvariantCulture);
+                    State.LastTaxBalance = Game1.player.Money;
+                    ShowEconomyMenu();
+                }
+                else if (answer == "rate5" || answer == "rate10")
+                {
+                    State.TaxRatePercent = answer == "rate5" ? 5m : 10m;
+                    ShowEconomyMenu();
+                }
+                else if (answer == "next") ShowEconomyMoreMenu();
+            });
+    }
+
+    private void ShowEconomyMoreMenu()
+    {
+        OpenMenu($"NGÂN SÁCH: {State.BudgetBalance:N0}g\nChọn thao tác:", new[]
+        {
+            ("donate1", "Đóng góp 1.000g"), ("donate5", "Đóng góp 5.000g"),
+            ("grant1", "Trợ cấp 1.000g"), ("back", "⬅ Quay lại")
+        }, answer =>
+        {
+            switch (answer)
+            {
+                case "donate1": HandleFundCommand(new[] { "donate", "1000" }); break;
+                case "donate5": HandleFundCommand(new[] { "donate", "5000" }); break;
+                case "grant1": HandleFundCommand(new[] { "grant", "1000", "Trợ cấp từ bảng điều hành" }); break;
+                case "back": ShowEconomyMenu(); return;
+            }
+            ShowEconomyMenu();
+        });
+    }
+
+    private void ShowPoliciesMenu()
+    {
+        OpenMenu($"CHÍNH SÁCH THỊ TRẤN\nTrợ cấp phúc lợi: {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")} ({State.WelfareDailyPayment:N0}g/ngày)\nHồi phục buổi sáng: {(State.MorningRecoveryEnabled ? "BẬT" : "TẮT")} (+{State.MorningStaminaRecovery:0})\n\nChọn chính sách:",
+            new[] { ("welfare", State.WelfarePolicyEnabled ? "Tắt phúc lợi" : "Bật phúc lợi"), ("recovery", State.MorningRecoveryEnabled ? "Tắt hồi phục" : "Bật hồi phục"), ("amount", "Mức trợ cấp"), ("back", "⬅ Trang chính") },
+            answer =>
+            {
+                if (answer == "welfare") State.WelfarePolicyEnabled = !State.WelfarePolicyEnabled;
+                else if (answer == "recovery") State.MorningRecoveryEnabled = !State.MorningRecoveryEnabled;
+                else if (answer == "amount") State.WelfareDailyPayment = State.WelfareDailyPayment == 0 ? 500 : State.WelfareDailyPayment == 500 ? 1000 : 0;
+                if (answer == "back") ShowMayorMenu(); else ShowPoliciesMenu();
+            });
+    }
+
+    private void ShowEnchantMenu()
+    {
+        OpenMenu($"PHÒNG PHÙ PHÉP\nTự động phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}\nÁp dụng cho công cụ nông trại chưa có phù phép.\n\nChọn thao tác:",
+            new[] { ("toggle", Config.EnableAutoEnchant ? "Tắt tự động" : "Bật tự động"), ("now", "Phù phép ngay"), ("back", "⬅ Quay lại"), ("home", "Trang chính") },
+            answer =>
+            {
+                if (answer == "toggle")
+                {
+                    Config.EnableAutoEnchant = !Config.EnableAutoEnchant;
+                    Helper.WriteConfig(Config);
+                    ShowEnchantMenu();
+                }
+                else if (answer == "now") { AutoEnchantFarmingTools(); ShowEnchantMenu(); }
+                else if (answer == "back") ShowMoreMenu();
+                else if (answer == "home") ShowMayorMenu();
+            });
+    }
+
+    private void ShowDecreesMenu()
+    {
+        bool welcome = IsOrdinanceEnabled("welcome");
+        OpenMenu($"SẮC LỆNH\nLời chào đầu ngày: {(welcome ? "BẬT" : "TẮT")}\nSắc lệnh này điều khiển lời chào thị trưởng đầu ngày.",
+            new[] { ("toggle", welcome ? "Thu hồi sắc lệnh" : "Ban hành sắc lệnh"), ("back", "⬅ Quay lại"), ("home", "Trang chính") },
+            answer =>
+            {
+                if (answer == "toggle")
+                {
+                    if (!State.Ordinances.TryGetValue("welcome", out MayorOrdinance? decree))
+                        State.Ordinances["welcome"] = new MayorOrdinance { Title = "Lời chào đầu ngày", Enabled = false };
+                    else decree.Enabled = !decree.Enabled;
+                    ShowDecreesMenu();
+                }
+                else if (answer == "back") ShowMoreMenu();
+                else if (answer == "home") ShowMayorMenu();
+            });
+    }
+
+    private void ShowOfficialsMenu()
+    {
+        string roster = State.Officials.Count == 0 ? "Chưa có quan chức." :
+            string.Join("\n", State.Officials.OrderBy(p => p.Key).Select(p => $"{p.Key}: {p.Value}"));
+        OpenMenu($"VĂN PHÒNG THỊ TRƯỞNG\n{roster}\n\nChọn chức vụ để bổ nhiệm NPC:",
+            new[] { ("deputy", "Phó thị trưởng"), ("agriculture", "Nông nghiệp"), ("mining", "Khai khoáng"), ("more", "Thêm chức vụ ➜") },
+            answer =>
+            {
+                if (answer == "more") ShowMoreOfficialRolesMenu();
+                else if (answer is "deputy" or "agriculture" or "mining") ShowOfficialNpcPicker(answer, 0);
+            });
+    }
+
+    private void ShowMoreOfficialRolesMenu()
+    {
+        OpenMenu("CHỨC VỤ", new[] { ("fishing", "Ngư nghiệp"), ("community", "Cộng đồng"), ("back", "⬅ Quay lại"), ("home", "Trang chính") },
+            answer =>
+            {
+                if (answer == "fishing" || answer == "community") ShowOfficialNpcPicker(answer, 0);
+                else if (answer == "back") ShowOfficialsMenu();
+                else if (answer == "home") ShowMayorMenu();
+            });
+    }
+
+    private void ShowOfficialNpcPicker(string role, int page)
+    {
+        List<NPC> npcs = Utility.getAllCharacters()
+            .Where(npc => npc != null && !npc.IsMonster && !npc.Name.StartsWith("???", StringComparison.Ordinal))
+            .GroupBy(npc => npc.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .OrderBy(npc => npc.displayName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        const int pageSize = 3;
+        List<NPC> shown = npcs.Skip(page * pageSize).Take(pageSize).ToList();
+        var options = shown.Select((npc, index) => ($"npc{index}", npc.displayName)).ToList();
+        if ((page + 1) * pageSize < npcs.Count) options.Add(("next", "Trang tiếp ➜"));
+        else options.Add(("back", "⬅ Chức vụ"));
+        if (options.Count < 4) options.Add(("home", "Trang chính"));
+        OpenMenu($"BỔ NHIỆM: {role}\nChọn NPC giữ chức vụ (trang {page + 1}/{Math.Max(1, (int)Math.Ceiling(npcs.Count / (double)pageSize))}):", options.ToArray(),
+            answer =>
+            {
+                if (answer == "next") { ShowOfficialNpcPicker(role, page + 1); return; }
+                if (answer == "back") { ShowOfficialsMenu(); return; }
+                if (answer == "home") { ShowMayorMenu(); return; }
+                if (answer.StartsWith("npc", StringComparison.Ordinal) && int.TryParse(answer.Substring(3), out int index) && index >= 0 && index < shown.Count)
+                {
+                    OnMayorCommand("mayor", new[] { "appoint", role, shown[index].Name });
+                    ShowOfficialsMenu();
+                }
+            });
     }
 
 }
