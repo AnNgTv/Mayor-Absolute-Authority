@@ -20,7 +20,7 @@ public sealed class ModEntry : Mod
         helper.Events.Input.ButtonPressed += OnButtonPressed;
         if (Config.EnableMayorConsoleCommands)
             Helper.ConsoleCommands.Add("mayor", "Bảng điều hành thị trưởng. Dùng /mayor để xem cú pháp.", OnMayorCommand);
-        Monitor.Log("Mayor: Absolute Authority 0.5.0 đã khởi động.", LogLevel.Info);
+        Monitor.Log("Mayor: Absolute Authority 0.8.0 đã khởi động.", LogLevel.Info);
     }
 
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
@@ -29,6 +29,7 @@ public sealed class ModEntry : Mod
         State.Officials ??= new Dictionary<string, string>();
         State.BudgetHistory ??= new List<string>();
         State.Ordinances ??= new Dictionary<string, MayorOrdinance>();
+        SyncOfficialNpcTags();
         if (string.IsNullOrWhiteSpace(State.MayorName)) State.MayorName = Game1.player.Name;
         if (string.IsNullOrWhiteSpace(State.MayorTitle)) State.MayorTitle = Config.MayorTitle;
     }
@@ -39,6 +40,7 @@ public sealed class ModEntry : Mod
     {
         ProcessDailyTax();
         ApplyDailyPolicies();
+        SyncOfficialNpcTags();
         if (Config.ShowMayorWelcome && IsOrdinanceEnabled("welcome") && Context.IsWorldReady)
             Game1.addHUDMessage(new HUDMessage($"{State.MayorTitle} {State.MayorName}: chúc thị trấn một ngày tốt lành!", HUDMessage.newQuest_type));
     }
@@ -72,16 +74,43 @@ public sealed class ModEntry : Mod
         }
         if (args[0].Equals("appoint", StringComparison.OrdinalIgnoreCase) && args.Length >= 3)
         {
-            string role = args[1].ToLowerInvariant();
-            string person = string.Join(" ", args.Skip(2));
-            State.Officials[role] = person;
-            Monitor.Log($"Đã lưu bổ nhiệm {person} vào chức vụ {role}.", LogLevel.Info);
+            string role = args[1].Trim().ToLowerInvariant();
+            string person = string.Join(" ", args.Skip(2)).Trim();
+            if (role.Length == 0 || role.Length > 24 || person.Length == 0)
+            {
+                Monitor.Log("Cú pháp: /mayor appoint <chức vụ> <tên NPC>", LogLevel.Warn);
+                return;
+            }
+            NPC? npc = Game1.getCharacterFromName(person);
+            if (npc == null)
+            {
+                Monitor.Log($"Không tìm thấy NPC '{person}'. Hãy dùng tên NPC trong game.", LogLevel.Warn);
+                return;
+            }
+            string? previousRole = State.Officials.FirstOrDefault(pair => pair.Value.Equals(npc.Name, StringComparison.OrdinalIgnoreCase)).Key;
+            if (previousRole != null && !previousRole.Equals(role, StringComparison.OrdinalIgnoreCase))
+                State.Officials.Remove(previousRole);
+            State.Officials[role] = npc.Name;
+            npc.modData[$"{ModManifest.UniqueID}/official-role"] = role;
+            Monitor.Log($"Đã bổ nhiệm NPC {npc.displayName} vào chức vụ {role}. Dấu chức vụ đã được lưu trên dữ liệu NPC.", LogLevel.Info);
             return;
         }
         if (args[0].Equals("dismiss", StringComparison.OrdinalIgnoreCase) && args.Length == 2)
         {
             string role = args[1].ToLowerInvariant();
-            Monitor.Log(State.Officials.Remove(role) ? $"Đã bãi nhiệm chức vụ {role}." : $"Không tìm thấy chức vụ {role}.", LogLevel.Info);
+            if (State.Officials.TryGetValue(role, out string? person))
+            {
+                NPC? npc = Game1.getCharacterFromName(person);
+                if (npc != null)
+                {
+                    string key = $"{ModManifest.UniqueID}/official-role";
+                    if (npc.modData.TryGetValue(key, out string currentRole) && currentRole == role)
+                        npc.modData.Remove(key);
+                }
+                State.Officials.Remove(role);
+                Monitor.Log($"Đã bãi nhiệm {person} khỏi chức vụ {role}.", LogLevel.Info);
+            }
+            else Monitor.Log($"Không tìm thấy chức vụ {role}.", LogLevel.Info);
             return;
         }
         if (args[0].Equals("budget", StringComparison.OrdinalIgnoreCase))
@@ -104,6 +133,11 @@ public sealed class ModEntry : Mod
             HandlePolicyCommand(args.Skip(1).ToArray());
             return;
         }
+        if (args[0].Equals("officials", StringComparison.OrdinalIgnoreCase))
+        {
+            ShowOfficials();
+            return;
+        }
         if (args[0].Equals("decree", StringComparison.OrdinalIgnoreCase))
         {
             HandleDecreeCommand(args.Skip(1).ToArray());
@@ -112,6 +146,34 @@ public sealed class ModEntry : Mod
         Monitor.Log("Cú pháp: /mayor | title <chức danh> | appoint <chức vụ> <tên> | dismiss <chức vụ> | budget ... | tax ... | decree ...", LogLevel.Info);
     }
 
+
+    private void SyncOfficialNpcTags()
+    {
+        if (!Context.IsWorldReady) return;
+        string key = $"{ModManifest.UniqueID}/official-role";
+        foreach (var pair in State.Officials.ToList())
+        {
+            NPC? npc = Game1.getCharacterFromName(pair.Value);
+            if (npc == null) continue;
+            npc.modData[key] = pair.Key;
+        }
+    }
+
+    private void ShowOfficials()
+    {
+        if (State.Officials.Count == 0)
+        {
+            Monitor.Log("Chưa bổ nhiệm quan chức. Dùng /mayor appoint <chức vụ> <tên NPC>.", LogLevel.Info);
+            return;
+        }
+        foreach (var pair in State.Officials.OrderBy(p => p.Key))
+        {
+            NPC? npc = Game1.getCharacterFromName(pair.Value);
+            string status = npc == null ? "NPC chưa được tìm thấy" : "NPC đã xác thực";
+            Monitor.Log($"{pair.Key}: {pair.Value} [{status}]", LogLevel.Info);
+        }
+        Monitor.Log("Chức vụ được gắn vào modData của NPC; lịch trình và AI gốc chưa bị thay đổi.", LogLevel.Info);
+    }
 
     private void ApplyDailyPolicies()
     {
