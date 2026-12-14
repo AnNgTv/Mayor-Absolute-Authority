@@ -1,4 +1,4 @@
-name: Build Mayor Absolute Authority
+name: Build and release Mayor Absolute Authority
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -28,3 +28,42 @@ jobs:
           name: Mayor-Absolute-Authority-${{ github.sha }}
           path: _releases/*.zip
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built mod
+        uses: actions/download-artifact@v4
+        with:
+          name: Mayor-Absolute-Authority-${{ github.sha }}
+          path: release
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.0
+          name: Mayor: Absolute Authority v0.2.0
+          body: |
+            ## Mayor: Absolute Authority 0.2.0
+
+            First functional preview release.
+
+            - Mayor control panel: press M or run `/mayor`.
+            - Change the mayor title with `/mayor title <title>`.
+            - Add an official record with `/mayor appoint <role> <name>`.
+            - Remove an official record with `/mayor dismiss <role>`.
+            - Mayor title and official records are stored per save.
+            - Daily mayor greeting.
+
+            **Known limitations**
+            - Lewis's story role is not replaced yet.
+            - Official appointments are saved records and do not change NPC schedules or AI.
+            - Building, taxes, ordinances, festivals, and advanced town control are not implemented.
+            - Enchant +255 and CJB Cheats Menu integration are not implemented yet.
+            - Android SMAPI compatibility still needs an on-device test.
+
+            Back up your save before testing. This is an early preview, not the final feature-complete version.
+          files: release/*.zip
+          fail_on_unmatched_files: true
+          make_latest: true
