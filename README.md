@@ -2,6 +2,10 @@
 
 Mod mở rộng quyền điều hành thị trấn trong Stardew Valley 1.6.15.2, tương thích mục tiêu SMAPI Android 4.3.2.x.
 
+## Phiên bản 1.1.1
+- Sửa xung đột phím M với bản đồ gốc: chặn thao tác bản đồ và mở bảng thị trưởng ở tick kế tiếp.
+- Nếu một menu khác đang mở, phím M không ghi đè menu đó.
+
 ## Phiên bản 1.1.0
 - Phím **M** mở bảng điều hành dạng menu có nút bấm.
 - Không cần nhập lệnh trong chat hoặc SMAPI Console để dùng chức năng.
