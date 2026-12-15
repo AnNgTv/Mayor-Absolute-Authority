@@ -13,6 +13,7 @@ public sealed class ModEntry : Mod
     private ModConfig Config = null!;
     private MayorSaveData State = new();
     private bool OpenMayorMenuOnNextTick;
+    private bool WaitingForMayorKeyRelease;
 
     public override void Entry(IModHelper helper)
     {
@@ -23,8 +24,9 @@ public sealed class ModEntry : Mod
         helper.Events.GameLoop.Saving += OnSaving;
         helper.Events.GameLoop.DayStarted += OnDayStarted;
         helper.Events.Input.ButtonPressed += OnButtonPressed;
+        helper.Events.Input.ButtonReleased += OnButtonReleased;
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
-        Log("Mayor: Absolute Authority 1.1.1 đã khởi động.", LogLevel.Info);
+        Log("Mayor: Absolute Authority 1.1.2 đã khởi động.", LogLevel.Info);
     }
 
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
@@ -57,17 +59,30 @@ public sealed class ModEntry : Mod
             Game1.addHUDMessage(new HUDMessage($"{State.MayorTitle} {State.MayorName}: chúc thị trấn một ngày tốt lành!", HUDMessage.newQuest_type));
     }
 
+    private bool IsMayorMenuKey(SButton button) =>
+        Config.OpenMayorMenuKey.Equals(button.ToString(), StringComparison.OrdinalIgnoreCase);
+
     private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!Context.IsWorldReady ||
-            !Config.OpenMayorMenuKey.Equals(e.Button.ToString(), StringComparison.OrdinalIgnoreCase))
+        if (!Context.IsWorldReady || !IsMayorMenuKey(e.Button))
             return;
 
-        // M is also Stardew Valley's map key. Suppress the original game action
-        // and open our menu on the next tick so the map cannot replace it.
+        // Block the vanilla map action, but wait until the key is released
+        // before opening a menu. This prevents the same key press from
+        // immediately dismissing the newly-created dialogue on mobile.
         Helper.Input.Suppress(e.Button);
         if (Game1.activeClickableMenu == null)
-            OpenMayorMenuOnNextTick = true;
+            WaitingForMayorKeyRelease = true;
+    }
+
+    private void OnButtonReleased(object? sender, ButtonReleasedEventArgs e)
+    {
+        if (!WaitingForMayorKeyRelease || !IsMayorMenuKey(e.Button))
+            return;
+
+        Helper.Input.Suppress(e.Button);
+        WaitingForMayorKeyRelease = false;
+        OpenMayorMenuOnNextTick = true;
     }
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
@@ -610,7 +625,7 @@ public sealed class ModEntry : Mod
         string officials = State.Officials.Count == 0 ? "Chưa có quan chức." :
             string.Join("\n", State.Officials.OrderBy(p => p.Key).Select(pair => $"{pair.Key}: {pair.Value}"));
         OpenMenu(
-            $"MAYOR: ABSOLUTE AUTHORITY 1.1.1\nThị trưởng: {State.MayorName}\nChức danh: {State.MayorTitle}\nNgân sách: {State.BudgetBalance:N0}g\nThuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} | {State.TaxRatePercent:0.##}%\nPhúc lợi: {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")}\nTự phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}\n\nQUAN CHỨC\n{officials}\n\nChọn khu vực quản trị:",
+            $"MAYOR: ABSOLUTE AUTHORITY 1.1.2\nThị trưởng: {State.MayorName}\nChức danh: {State.MayorTitle}\nNgân sách: {State.BudgetBalance:N0}g\nThuế: {(State.DailyTaxEnabled ? "BẬT" : "TẮT")} | {State.TaxRatePercent:0.##}%\nPhúc lợi: {(State.WelfarePolicyEnabled ? "BẬT" : "TẮT")}\nTự phù phép: {(Config.EnableAutoEnchant ? "BẬT" : "TẮT")}\n\nQUAN CHỨC\n{officials}\n\nChọn khu vực quản trị:",
             new[] { ("officials", "🏛 Quan chức"), ("economy", "💰 Kinh tế"), ("policies", "📜 Chính sách"), ("more", "Tiếp theo ➜") },
             answer =>
             {
