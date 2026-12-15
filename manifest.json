@@ -1,7 +1,7 @@
 {
   "Name": "Mayor: Absolute Authority",
   "Author": "AnNgTv",
-  "Version": "1.1.0",
+  "Version": "1.1.1",
   "Description": "Bảng điều hành thị trưởng bằng menu nút bấm trong game, quản lý quan chức, kinh tế, chính sách, sắc lệnh và tự phù phép.",
   "UniqueID": "AnNgTv.MayorAbsoluteAuthority",
   "EntryDll": "MayorAbsoluteAuthority.dll",
